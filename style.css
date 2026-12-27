@@ -770,3 +770,13 @@ select {
     gap: 7px;
   }
 }
+#play {
+  min-width: 94px;
+  transform: none;
+}
+#reading {
+  min-width: min(230px, 100%);
+}
+#tour:not([hidden]) {
+  min-height: 102px;
+}

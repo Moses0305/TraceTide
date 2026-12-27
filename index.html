@@ -98,16 +98,6 @@
                 aria-label="Sensor readings over time. Gaps break the line."
               ></svg>
             </div>
-            <div id="tour" hidden>
-              <div aria-live="polite">
-                <b id="lesson"></b>
-                <p id="reason"></p>
-              </div>
-              <div>
-                <button id="prior" aria-label="Previous tour step">←</button
-                ><button id="advance"></button>
-              </div>
-            </div>
             <p class="instructions">
               Tap the trace or drag the slider to inspect a reading. Play
               advances through recorded samples.
@@ -125,6 +115,16 @@
                 value="0"
                 aria-label="Reading"
               /><output id="reading"></output>
+            </div>
+            <div id="tour" hidden>
+              <div aria-live="polite">
+                <b id="lesson"></b>
+                <p id="reason"></p>
+              </div>
+              <div>
+                <button id="prior" aria-label="Previous tour step">←</button
+                ><button id="advance"></button>
+              </div>
             </div>
           </section>
           <section class="panel incidents">
