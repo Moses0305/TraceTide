@@ -1,3 +1,4 @@
+import { timeAxis, valueAxis } from "./axes.js";
 import { studies, studyData } from "./studies.js";
 import { analyze, parseCSV, report, defaults } from "./analyze.js";
 const $ = (id) => document.getElementById(id);
@@ -22,112 +23,294 @@ function stop() {
   timer = null;
   $("play").textContent = "▶ Play";
 }
+function isWater() {
+  return !source && $("title").textContent === "Water level · cm";
+}
+function valueLabel(v) {
+  return v + (isWater() ? " cm" : "");
+}
 function move(i) {
   index = i;
   seek.value = i;
   const row = rows[i];
-  $("reading").textContent = stamp(row.t) + " · " + row.v;
+  const text = stamp(row.t) + " · " + valueLabel(row.v);
+  $("reading").textContent = text;
+  seek.setAttribute("aria-valuetext", text);
   $("cursor").setAttribute("transform", "translate(" + x(row.t) + " 0)");
   $("dot").setAttribute("cy", y(row.v));
+  $("tip").hidden = true;
+  if (selected !== -1 && result.events[selected].from !== i) {
+    selected = -1;
+    guide();
+    $("events")
+      .querySelector("[aria-pressed=true]")
+      ?.setAttribute("aria-pressed", "false");
+  }
 }
 function draw() {
   if (!rows) return;
   const w = chart.clientWidth,
     h = chart.clientHeight,
-    left = 53,
-    right = w - 18,
-    bottom = h - 29;
+    top = 20,
+    bottom = h - 36;
   const first = rows[0].t,
     last = rows.at(-1).t;
-  const values = rows.map((r) => r.v);
-  const min = Math.min(...values),
-    max = Math.max(...values);
+  const { ticks, low, high } = valueAxis(rows.map((r) => r.v));
+  const left = Math.max(31, ...ticks.map((v) => String(v).length * 7 + 10)),
+    right = w - 14;
   x = (t) => left + ((t - first) / (last - first)) * (right - left);
-  y = (v) =>
-    max === min ? bottom / 2 : 14 + ((max - v) / (max - min)) * (bottom - 30);
+  y = (v) => bottom - ((v - low) / (high - low)) * (bottom - top);
   chart.setAttribute("viewBox", "0 0 " + w + " " + h);
-  let html = "";
-  for (let i = 0; i <= 4; i++) {
-    const value = min + ((max - min) * i) / 4;
-    if (max === min && i > 0) break;
+  let html =
+    '<defs><linearGradient id="sea" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#314ef1" stop-opacity=".24"/><stop offset="1" stop-color="#5e78fb" stop-opacity=".025"/></linearGradient><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke="#db8a1c" opacity=".45"/></pattern></defs>';
+  for (const value of ticks) {
     const py = y(value);
     html +=
-      '<path stroke="#d8d6c9" stroke-dasharray="4 4" d="M' +
+      '<path stroke="#e5e4db" d="M' +
       left +
       " " +
       py +
       "H" +
       right +
-      '"/><text x="0" y="' +
-      (py + 4) +
-      '" fill="#555552">' +
-      Number(value.toPrecision(3)) +
-      "</text>";
-  }
-  const n = w < 450 ? 2 : 5;
-  for (let i = 0; i <= n; i++) {
-    const t = first + ((last - first) * i) / n;
-    html +=
-      '<text text-anchor="middle" x="' +
-      x(t) +
+      '"/><text text-anchor="end" x="' +
+      (left - 9) +
       '" y="' +
-      (h - 5) +
-      '" fill="#555552">' +
-      (last - first >= 86400000
-        ? stamp(t).slice(5, 10)
-        : last - first < 300000
-          ? clock(t)
-          : clock(t).slice(0, 5)) +
+      (py + 4) +
+      '">' +
+      value +
       "</text>";
   }
-  const path = rows
-    .map(
-      ({ t, v }, i) =>
-        (!i || t - rows[i - 1].t > 1500 * result.settings.interval
-          ? "M"
-          : "L") +
-        x(t).toFixed(2) +
-        " " +
-        y(v).toFixed(2),
-    )
-    .join("");
-  html +=
-    '<path fill="none" stroke="#203ecb" stroke-width="2.3" stroke-linejoin="round" d="' +
-    path +
-    '"/>';
-  for (const event of result.events) {
-    const a = rows[event.from],
-      b = rows[event.to],
-      color = colors[event.type];
+  for (const { t, label } of timeAxis(first, last, right - left)) {
+    const px = x(t);
     html +=
-      event.type === "Spike"
-        ? '<circle r="4" fill="' +
-          color +
-          '" cx="' +
-          x(a.t) +
-          '" cy="' +
-          y(a.v) +
-          '"/>'
-        : '<rect x="' +
-          x(a.t) +
-          '" y="6" width="' +
-          (x(b.t) - x(a.t)) +
-          '" height="' +
-          (bottom - 6) +
-          '" fill="' +
-          color +
-          '" fill-opacity=".14" stroke="' +
-          color +
-          '" stroke-dasharray="3 4"/>';
+      '<text text-anchor="' +
+      (px - left < 22 ? "start" : right - px < 22 ? "end" : "middle") +
+      '" x="' +
+      px +
+      '" y="' +
+      (h - 10) +
+      '">' +
+      label +
+      "</text>";
   }
-  // Only geometry derived from validated numbers and constant colors enters SVG.
+  // Start a new filled path after every gap, including single-point segments.
+  let start = 0;
+  const line = [],
+    area = [],
+    isolated = [];
+  for (let i = 0; i < rows.length; i++) {
+    const { v, t } = rows[i],
+      px = x(t).toFixed(2),
+      py = y(v).toFixed(2);
+    const point = (start === i ? "M" : "L") + px + " " + py;
+    line.push(point);
+    area.push(point);
+    if (!rows[i + 1] || rows[i + 1].t - t > 1500 * result.settings.interval) {
+      area.push(" V" + bottom + " H" + x(rows[start].t) + "Z");
+      if (start === i)
+        isolated.push(
+          '<circle fill="#203ecb" r="3" cx="' + px + '" cy="' + py + '"/>',
+        );
+      start = i + 1;
+    }
+  }
+  html +=
+    '<path fill="url(#sea)" d="' +
+    area.join("") +
+    '"/><path fill="none" stroke="#203ecb" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" d="' +
+    line.join("") +
+    '"/>' +
+    isolated.join("");
+  for (const e of result.events) {
+    const a = rows[e.from],
+      b = rows[e.to],
+      px = x(a.t),
+      py = y(a.v),
+      color = colors[e.type];
+    if (e.type === "Gap")
+      html +=
+        '<rect x="' +
+        px +
+        '" y="' +
+        top +
+        '" width="' +
+        (x(b.t) - px) +
+        '" height="' +
+        (bottom - top) +
+        '" fill="url(#hatch)"/>';
+    else if (e.type === "Flatline")
+      html +=
+        '<path d="M' +
+        px +
+        " " +
+        py +
+        "H" +
+        x(b.t) +
+        '" stroke="' +
+        color +
+        '" stroke-width="5" stroke-linecap="round"/>';
+    else
+      html +=
+        '<circle r="6" fill="' +
+        color +
+        '" stroke="white" stroke-width="2" cx="' +
+        px +
+        '" cy="' +
+        py +
+        '"/>';
+  }
   chart.innerHTML =
     html +
-    '<g id="cursor"><path d="M0 4V' +
+    '<g id="cursor"><path d="M0 ' +
+    top +
+    "V" +
     bottom +
-    '" stroke="#17363d"/><circle id="dot" r="5" fill="white" stroke="#17363d" stroke-width="2"/></g>';
+    '" stroke="#213acb" stroke-dasharray="3 4"/><circle id="dot" r="5" fill="white" stroke="#203ecb" stroke-width="2.5"/></g>';
+  chart.setAttribute(
+    "aria-label",
+    $("title").textContent +
+      " from " +
+      stamp(first) +
+      " to " +
+      stamp(last) +
+      ". " +
+      result.events.length +
+      " flags. Use the reading slider to explore samples.",
+  );
   move(index);
 }
+function nearest(px) {
+  let lo = 0,
+    hi = rows.length - 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (x(rows[mid].t) < px) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && px - x(rows[lo - 1].t) < x(rows[lo].t) - px ? lo - 1 : lo;
+}
+function preview(px) {
+  const i = nearest(px),
+    row = rows[i],
+    tip = $("tip");
+  const j = px < x(row.t) ? i - 1 : i;
+  const inGap =
+    rows[j] &&
+    rows[j + 1] &&
+    rows[j + 1].t - rows[j].t > 1500 * result.settings.interval &&
+    Math.abs(x(row.t) - px) > 3;
+  tip.textContent = inGap
+    ? "No readings in this gap"
+    : (isWater() ? clock(row.t) : stamp(row.t)) +
+      (isWater() ? " UTC · " : " · ") +
+      valueLabel(row.v);
+  tip.hidden = false;
+  tip.style.left =
+    Math.max(
+      0,
+      Math.min(px - tip.offsetWidth / 2, chart.clientWidth - tip.offsetWidth),
+    ) + "px";
+  tip.style.top =
+    (inGap || y(row.v) > chart.clientHeight * 0.4
+      ? 7
+      : chart.clientHeight - tip.offsetHeight - 40) + "px";
+}
+chart.onpointermove = (e) => {
+  if (rows && !timer && e.pointerType === "mouse")
+    preview(e.clientX - chart.getBoundingClientRect().left);
+};
+chart.onpointerleave = () => {
+  $("tip").hidden = true;
+};
+function explain(e) {
+  const a = rows[e.from],
+    b = rows[e.to];
+  if (e.type === "Gap")
+    return (
+      "No readings between " +
+      clock(a.t) +
+      " and " +
+      clock(b.t) +
+      " UTC. At " +
+      result.settings.interval +
+      " s per reading, that leaves " +
+      e.detail +
+      "."
+    );
+  if (e.type === "Flatline")
+    return (
+      e.to -
+      e.from +
+      1 +
+      " readings stayed at " +
+      valueLabel(a.v) +
+      ". Check whether the sensor rounds values or stopped updating."
+    );
+  const v = rows[e.from - 1].v;
+  return (
+    "The reading " +
+    (a.v > v ? "rose" : "fell") +
+    " from " +
+    valueLabel(v) +
+    " to " +
+    valueLabel(a.v) +
+    ", then returned to " +
+    valueLabel(rows[e.to + 1].v) +
+    "."
+  );
+}
+const lessons = [
+  [
+    "A sudden rise",
+    "At 06:37 the level jumps to 89 cm for one minute. Check nearby instruments before treating this isolated point as a real surge.",
+  ],
+  [
+    "Nine missing readings",
+    "The last reading before the break is at 07:16. The next is at 07:26. Nine one-minute samples are missing, so the graph leaves that time blank.",
+  ],
+  [
+    "A level that holds still",
+    "From 07:49 through 08:04, all 16 readings are 58.2 cm. Still water, rounded values and a stuck sensor can look identical.",
+  ],
+  [
+    "A sudden drop",
+    "At 08:32 the level dips to 38 cm and rebounds. The spike rule catches drops too. Try setting the threshold to 50 cm to leave only the gap and flatline.",
+  ],
+];
+function guide() {
+  const active =
+    isWater() &&
+    Object.keys(defaults).every((k) => defaults[k] === result.settings[k]) &&
+    result.events.length === 4;
+  $("tour").hidden = !active;
+  if (!active) return;
+  $("lesson").textContent =
+    selected < 0
+      ? "Explore four events"
+      : selected + 1 + " / 4 · " + lessons[selected][0];
+  $("reason").textContent =
+    selected < 0
+      ? "Follow the timeline to see what each flag means and what you might check next."
+      : lessons[selected][1];
+  $("prior").hidden = selected < 0;
+  $("prior").disabled = selected === 0;
+  $("advance").textContent =
+    selected < 0 ? "Start tour →" : selected === 3 ? "Finish" : "Next →";
+}
+function jump(id) {
+  stop();
+  if (id === 4) {
+    selected = -1;
+    move(0);
+    queue();
+    guide();
+    return;
+  }
+  $("events").children[id].click();
+}
+$("advance").onclick = () => jump(selected + 1);
+$("prior").onclick = () => jump(selected - 1);
+
 function queue() {
   const list = $("events");
   list.replaceChildren();
@@ -139,8 +322,13 @@ function queue() {
     button.setAttribute("aria-pressed", id === selected);
     for (const [tag, text] of [
       ["b", e.type],
-      ["time", stamp(rows[e.from].t)],
-      ["span", e.detail],
+      [
+        "time",
+        isWater()
+          ? clock(rows[e.from].t).slice(0, 5) + " UTC"
+          : stamp(rows[e.from].t),
+      ],
+      ["span", explain(e)],
     ]) {
       const item = document.createElement(tag);
       item.textContent = text;
@@ -149,7 +337,14 @@ function queue() {
     button.onclick = () => {
       stop();
       selected = id;
+      guide();
       move(e.from);
+      preview(x(rows[e.from].t));
+      if (
+        window.innerWidth <= 960 ||
+        $("plot").getBoundingClientRect().bottom > window.innerHeight
+      )
+        $("plot").scrollIntoView({ block: "center" });
       for (const b of list.children)
         b.setAttribute("aria-pressed", b === button);
     };
@@ -179,6 +374,20 @@ function load(data, name, settings, exampleTitle) {
   for (const [key, value] of Object.entries(result.settings))
     form.elements[key].value = value;
   $("error").textContent = "";
+  $("context").textContent = isWater()
+    ? "This simulated gauge measures water level every minute from 06:00 to 09:00 UTC on 14 June 2026. Look for a sudden rise, a drop, a gap in the log and a stretch of identical readings."
+    : name
+      ? "Your file is open locally. Set the interval below to match how often your sensor records a value."
+      : "Synthetic field study. Each point is a simulated reading. Adjust the rules below to see which patterns are flagged.";
+  $("legendName").textContent = isWater() ? "Water level (cm)" : "Reading";
+  $("reset").textContent = isWater() ? "Reset demo" : "Load demo";
+  $("rangeInfo").textContent = isWater()
+    ? "14 Jun 2026 · UTC"
+    : stamp(rows[0].t) + " – " + stamp(rows.at(-1).t);
+  $("eventHelp").textContent = result.events.length
+    ? "Select an event to jump to its reading. Each flag is a clue to investigate."
+    : "Try a lower threshold or a shorter flatline length.";
+  guide();
   draw();
   queue();
 }
@@ -250,19 +459,20 @@ chart.onclick = (e) => {
   if (!rows) return;
   stop();
   const px = e.clientX - chart.getBoundingClientRect().left;
-  let best = 0;
-  for (let i = 1; i < rows.length; i++)
-    if (Math.abs(x(rows[i].t) - px) < Math.abs(x(rows[best].t) - px)) best = i;
-  move(best);
+  move(nearest(px));
+  preview(px);
 };
 $("play").onclick = () => {
   if (!rows || timer) return stop();
   if (index === rows.length - 1) move(0);
   $("play").textContent = "Ⅱ Pause";
-  timer = setInterval(() => {
-    move(index + 1);
-    if (index === rows.length - 1) stop();
-  }, 100);
+  timer = setInterval(
+    () => {
+      move(index + 1);
+      if (index === rows.length - 1) stop();
+    },
+    Number($("speed").value),
+  );
 };
 new ResizeObserver(draw).observe($("plot"));
 demo();
@@ -384,4 +594,11 @@ $("contact").onsubmit = (e) => {
   location.href =
     "mailto:saliviomosesandrew8@gmail.com?subject=TraceTide%20feedback&body=" +
     encodeURIComponent(body);
+};
+
+$("speed").onchange = () => {
+  if (timer) {
+    stop();
+    $("play").click();
+  }
 };

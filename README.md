@@ -10,6 +10,8 @@
 
 ## Try a review in one minute
 
+Choose **Start tour** below the graph to walk through all four flags. Hover or tap to read a value, or use the slider with the arrow keys. The striped area marks missing readings. The purple line highlights identical values.
+
 1. Select the amber **Gap** event. The last reading before the break was at 07:16 UTC. The next arrived at 07:26. At one reading per minute, that leaves nine missing observations.
 2. Select **Flatline**. The water level reads 58.2 cm for 16 consecutive samples. Check the sensor resolution and field notes before treating that as a fault.
 3. Change the spike threshold from 5 to 50 and apply the rules. The two spikes drop out of the queue. Export the remaining flags as Markdown.
@@ -20,13 +22,13 @@ The example is synthetic. No field measurements or credentials are included. CSV
 
 The [field guide](https://moses0305.github.io/TraceTide/#guide) contains five synthetic studies. Choose a card to compare the default analysis with one adjusted setting. You can print the card or replace the current stream with the example for replay. Opening a card leaves your current readings intact.
 
-| Case | What to look for |
-| --- | --- |
-| [One high point](https://moses0305.github.io/TraceTide/#case-spike) | Raising the threshold filters out the peak. |
-| [Lost minutes](https://moses0305.github.io/TraceTide/#case-gap) | The expected interval changes the interpretation of a gap. |
-| [Still water](https://moses0305.github.io/TraceTide/#case-flatline) | A longer run requirement ignores a short plateau. |
-| [A new level](https://moses0305.github.io/TraceTide/#case-step) | A sustained step does not meet the return condition. |
-| [Brief dip](https://moses0305.github.io/TraceTide/#case-dip) | A lower threshold reveals a downward spike. |
+| Case                                                                | What to look for                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [One high point](https://moses0305.github.io/TraceTide/#case-spike) | Raising the threshold filters out the peak.                |
+| [Lost minutes](https://moses0305.github.io/TraceTide/#case-gap)     | The expected interval changes the interpretation of a gap. |
+| [Still water](https://moses0305.github.io/TraceTide/#case-flatline) | A longer run requirement ignores a short plateau.          |
+| [A new level](https://moses0305.github.io/TraceTide/#case-step)     | A sustained step does not meet the return condition.       |
+| [Brief dip](https://moses0305.github.io/TraceTide/#case-dip)        | A lower threshold reveals a downward spike.                |
 
 The contact postcard opens a draft in your email app. It includes only the text and name you enter.
 
@@ -72,7 +74,7 @@ Gaps split runs and prevent comparisons across outages. The algorithm does not i
 ## Project map
 
 - [analyze.js](analyze.js) validates CSV, locates events and formats reports.
-- [app.js](app.js) draws the SVG timeline, connects events to samples and handles imports. Playback advances ten samples per second regardless of timestamp spacing.
+- [app.js](app.js) draws the SVG timeline, connects events to samples and handles imports. Playback advances at 2, 10 or 25 readings per second regardless of timestamp spacing.
 - [cli.js](cli.js) runs the same checks without a browser.
 - [analyze.test.js](analyze.test.js) covers thresholds, missing intervals, edge cases and malformed input.
 

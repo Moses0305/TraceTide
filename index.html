@@ -77,20 +77,47 @@
               </div>
               <button id="reset">Load demo</button>
             </div>
+            <p id="context"></p>
             <div class="metrics">
               <div>Readings<b id="count"></b></div>
               <div>Est. missing<b id="missing"></b></div>
               <div>Flags<b id="flags"></b></div>
             </div>
+            <div class="plotHeading">
+              <div class="legend">
+                <span id="legendName">Reading</span><span>Spike</span
+                ><span>Gap</span><span>Flatline</span>
+              </div>
+              <span id="rangeInfo"></span>
+            </div>
             <div id="plot">
+              <div id="tip" hidden></div>
               <svg
                 id="chart"
                 role="img"
                 aria-label="Sensor readings over time. Gaps break the line."
               ></svg>
             </div>
+            <div id="tour" hidden>
+              <div aria-live="polite">
+                <b id="lesson"></b>
+                <p id="reason"></p>
+              </div>
+              <div>
+                <button id="prior" aria-label="Previous tour step">←</button
+                ><button id="advance"></button>
+              </div>
+            </div>
+            <p class="instructions">
+              Tap the trace or drag the slider to inspect a reading. Play
+              advances through recorded samples.
+            </p>
             <div class="transport">
               <button id="play">▶ Play</button
+              ><select id="speed" aria-label="Playback speed">
+                <option value="500">2 per sec</option>
+                <option value="100" selected>10 per sec</option>
+                <option value="40">25 per sec</option></select
               ><input
                 id="seek"
                 type="range"
@@ -103,6 +130,7 @@
           <section class="panel incidents">
             <small>REVIEW QUEUE</small>
             <h2>Flagged events</h2>
+            <p id="eventHelp"></p>
             <div id="events"></div>
             <div class="pager">
               <button id="prev" aria-label="Previous events">←</button
