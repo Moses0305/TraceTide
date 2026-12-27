@@ -16,6 +16,20 @@
 
 The example is synthetic. No field measurements or credentials are included. CSV imports are processed locally in memory.
 
+## Explore the field guide
+
+The [field guide](https://moses0305.github.io/TraceTide/#guide) contains five synthetic studies. Choose a card to compare the default analysis with one adjusted setting. You can print the card or replace the current stream with the example for replay. Opening a card leaves your current readings intact.
+
+| Case | What to look for |
+| --- | --- |
+| [One high point](https://moses0305.github.io/TraceTide/#case-spike) | Raising the threshold filters out the peak. |
+| [Lost minutes](https://moses0305.github.io/TraceTide/#case-gap) | The expected interval changes the interpretation of a gap. |
+| [Still water](https://moses0305.github.io/TraceTide/#case-flatline) | A longer run requirement ignores a short plateau. |
+| [A new level](https://moses0305.github.io/TraceTide/#case-step) | A sustained step does not meet the return condition. |
+| [Brief dip](https://moses0305.github.io/TraceTide/#case-dip) | A lower threshold reveals a downward spike. |
+
+The contact postcard opens a draft in your email app. It includes only the text and name you enter.
+
 ## Run locally
 
 Use Node.js 22 or later. No package installation or API keys are required.

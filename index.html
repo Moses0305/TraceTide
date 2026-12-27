@@ -7,134 +7,248 @@
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body id="top">
     <header>
       <div class="wrap">
-        <strong
-          ><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-            <rect width="36" height="36" rx="10" fill="#006d60" />
+        <a class="brand" href="#top" aria-label="TraceTide home"
+          ><svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true">
+            <circle cx="27" cy="9" r="8" fill="#ff6534" />
             <path
-              d="M5 19h6l4-10 6 18 4-10h6"
+              d="M1 16q9 -10 19 0t19 0M1 22q9 -10 19 0t19 0M1 28q9 -10 19 0t19 0"
+              stroke="#203ecb"
               fill="none"
-              stroke="white"
-              stroke-width="2.5"
-              stroke-linejoin="round"
+              stroke-width="3.4"
             /></svg
-          >TraceTide</strong
+          >Trace<em>Tide</em></a
         >
         <nav>
-          <a href="sample.csv" download>Sample CSV ↓</a
-          ><a href="https://github.com/Moses0305/TraceTide">GitHub ↗</a>
+          <a href="#inspector">Inspector</a><a href="#guide">Field guide</a
+          ><a href="#about">About</a><a href="#contact">Contact</a>
         </nav>
+        <a class="git" href="https://github.com/Moses0305/TraceTide"
+          >GitHub ↗</a
+        >
       </div>
     </header>
     <main class="wrap">
-      <div class="row intro">
-        <div>
-          <small>SENSOR DIAGNOSTICS</small>
-          <h1>Signal inspector</h1>
-          <p>Review a single sensor stream. Your CSV stays in this browser.</p>
+      <section id="inspector">
+        <div class="intro">
+          <div>
+            <small>Sensor diagnostics &nbsp; / &nbsp; Vol. 01</small>
+            <h1>Signal <em>inspector</em></h1>
+          </div>
+          <svg class="seascape" viewBox="0 0 410 144" aria-hidden="true">
+            <circle cx="274" cy="60" r="54" fill="#ff6337" />
+            <g stroke="#203ecb" stroke-width="3" fill="none">
+              <path d="M0 69 C75 -38 139 166 214 75 S339 27 410 54" />
+              <path d="M0 75 C75 -25 139 169 214 79 S339 36 410 61" />
+              <path d="M0 81 C75 -12 139 172 214 83 S339 45 410 68" />
+              <path d="M0 87 C75 1 139 175 214 87 S339 54 410 75" />
+              <path d="M0 93 C75 14 139 178 214 91 S339 63 410 82" />
+              <path d="M0 99 C75 27 139 181 214 95 S339 72 410 89" />
+              <path d="M0 105 C75 40 139 184 214 99 S339 81 410 96" />
+              <path d="M0 111 C75 53 139 187 214 103 S339 90 410 103" />
+              <path d="M0 117 C75 66 139 190 214 107 S339 99 410 110" />
+              <path d="M0 123 C75 79 139 193 214 111 S339 108 410 117" />
+              <path d="M0 129 C75 92 139 196 214 115 S339 117 410 124" />
+              <path d="M0 135 C75 105 139 199 214 119 S339 126 410 131" />
+            </g>
+          </svg>
         </div>
-        <div class="buttons">
-          <button id="export">Export report ↓</button
-          ><button class="primary" id="upload">↑ Import CSV</button
-          ><input type="file" accept=".csv,text/csv" id="file" hidden />
+        <div class="row toolbar">
+          <p>
+            Find gaps, spikes and flatlines in your sensor log.<br />Your CSV
+            stays in this browser.
+          </p>
+          <div class="buttons">
+            <a href="sample.csv" download>Sample CSV ↓</a
+            ><button id="export">Export report ↓</button
+            ><button class="primary" id="upload">↑ Import CSV</button
+            ><input type="file" accept=".csv,text/csv" id="file" hidden />
+          </div>
         </div>
-      </div>
-      <div role="alert" id="error"></div>
-      <div class="layout">
-        <section class="panel monitor">
-          <div class="row">
-            <div>
-              <small id="source">SYNTHETIC DEMO</small>
-              <h2 id="title">Water level · cm</h2>
+        <div role="alert" id="error"></div>
+        <div class="layout">
+          <section class="panel monitor">
+            <div class="row">
+              <div>
+                <small id="source">SYNTHETIC DEMO</small>
+                <h2 id="title">Water level · cm</h2>
+              </div>
+              <button id="reset">Load demo</button>
             </div>
-            <button id="reset">Load demo</button>
-          </div>
-          <div class="metrics">
-            <div>Readings<b id="count"></b></div>
-            <div>Est. missing<b id="missing"></b></div>
-            <div>Flags<b id="flags"></b></div>
-          </div>
-          <div id="plot">
-            <svg
-              id="chart"
-              role="img"
-              aria-label="Sensor readings over time. Gaps break the line."
-            ></svg>
-          </div>
-          <div class="transport">
-            <button id="play">▶ Play</button
-            ><input
-              id="seek"
-              type="range"
-              min="0"
-              value="0"
-              aria-label="Reading"
-            /><output id="reading"></output>
-          </div>
-        </section>
-        <section class="panel incidents">
-          <small>REVIEW QUEUE</small>
-          <h2>Flagged events</h2>
-          <div id="events"></div>
-          <div class="pager">
-            <button id="prev">←</button><span id="page"></span
-            ><button id="next">→</button>
-          </div>
-        </section>
-      </div>
-      <form class="panel">
-        <div>
-          <h2>Detection rules</h2>
-          <p>Adjust to your sensor’s cadence and units.</p>
+            <div class="metrics">
+              <div>Readings<b id="count"></b></div>
+              <div>Est. missing<b id="missing"></b></div>
+              <div>Flags<b id="flags"></b></div>
+            </div>
+            <div id="plot">
+              <svg
+                id="chart"
+                role="img"
+                aria-label="Sensor readings over time. Gaps break the line."
+              ></svg>
+            </div>
+            <div class="transport">
+              <button id="play">▶ Play</button
+              ><input
+                id="seek"
+                type="range"
+                min="0"
+                value="0"
+                aria-label="Reading"
+              /><output id="reading"></output>
+            </div>
+          </section>
+          <section class="panel incidents">
+            <small>REVIEW QUEUE</small>
+            <h2>Flagged events</h2>
+            <div id="events"></div>
+            <div class="pager">
+              <button id="prev" aria-label="Previous events">←</button
+              ><span id="page"></span
+              ><button id="next" aria-label="Next events">→</button>
+            </div>
+          </section>
         </div>
-        <label
-          >Interval (seconds)<input
-            name="interval"
-            type="number"
-            min=".001"
-            step="any"
-            value="60"
-            required
-        /></label>
-        <label
-          >Spike threshold<input
-            name="delta"
-            type="number"
-            step="any"
-            value="5"
-            required
-        /></label>
-        <label
-          >Flatline readings<input
-            name="run"
-            type="number"
-            min="3"
-            value="5"
-            required
-        /></label>
-        <button class="primary">Apply rules</button>
-      </form>
-      <details>
-        <summary>CSV format and detection rules</summary>
-        <p>
-          Use timestamp,value as the header. Include 3–50,000 rows with
-          increasing UTC timestamps and numeric values. Example row
-          <code>2026-06-14T06:00:00Z,57.7</code>.
+        <form class="panel" id="rules">
+          <div>
+            <h2>Detection rules</h2>
+            <p>Adjust to your sensor’s cadence and units.</p>
+          </div>
+          <label
+            >Interval (seconds)<input
+              name="interval"
+              type="number"
+              min=".001"
+              step="any"
+              value="60"
+              required
+          /></label>
+          <label
+            >Spike threshold<input
+              name="delta"
+              type="number"
+              step="any"
+              value="5"
+              required
+          /></label>
+          <label
+            >Flatline readings<input
+              name="run"
+              type="number"
+              min="3"
+              value="5"
+              required
+          /></label>
+          <button class="primary">Apply rules</button>
+        </form>
+        <details>
+          <summary>CSV format and detection rules</summary>
+          <p>
+            Use timestamp,value as the header. Include 3–50,000 rows with
+            increasing UTC timestamps and numeric values. Example row
+            <code>2026-06-14T06:00:00Z,57.7</code>.
+          </p>
+          <p>
+            A gap exceeds 1.5 times the expected interval. A spike differs from
+            both neighbors by at least the threshold while they differ by at
+            most half that threshold. A flatline is a run of identical readings.
+            Flags need human review and do not establish hardware faults.
+          </p>
+        </details>
+      </section>
+      <section id="guide" aria-label="Interactive field guide">
+        <div class="row">
+          <div>
+            <small>Five synthetic case studies</small>
+            <h2>Field <em>guide</em></h2>
+          </div>
+          <div class="buttons">
+            <button id="back" aria-label="Previous study">←</button
+            ><button id="forward" aria-label="Next study">→</button>
+          </div>
+        </div>
+        <div class="strip" id="strip" aria-label="Browse sensor cases"></div>
+      </section>
+      <dialog id="study" aria-labelledby="studyTitle">
+        <div class="row">
+          <small id="edition"></small
+          ><button id="close" aria-label="Close case study">✕</button>
+        </div>
+        <h2 id="studyTitle"></h2>
+        <p id="question"></p>
+        <div id="example"></div>
+        <p id="finding"></p>
+        <p id="explain"></p>
+        <div class="buttons">
+          <button id="compare"></button><button id="print">Print card ↗</button
+          ><button class="primary" id="inspect">Load in inspector ↑</button>
+        </div>
+        <p class="note">
+          Loading this example replaces the current readings and rules in the
+          inspector.
         </p>
-        <p>
-          A gap exceeds 1.5 times the expected interval. A spike differs from
-          both neighbors by at least the threshold while they differ by at most
-          half that threshold. A flatline is a run of identical readings. Flags
-          need human review and do not establish hardware faults.
-        </p>
-      </details>
-      <footer>
-        Built by
+      </dialog>
+      <section class="end" id="about">
+        <div>
+          <small>Behind TraceTide</small>
+          <h2>Field <em>notes</em></h2>
+          <p>
+            I’m
+            <a href="https://moses-andrew-salivio.vercel.app/"
+              >Moses Andrew Salivio ↗</a
+            >, a computer engineering student in Cebu. I built TraceTide to
+            explore a question from environmental monitoring. When a sensor goes
+            quiet, how much can we learn from the log alone?
+          </p>
+          <p>
+            The dashboard and the
+            <a href="https://github.com/Moses0305/TraceTide#run-locally"
+              >Node.js CLI ↗</a
+            >
+            run the same detection rules. A flag tells you where to look.
+            Compare it with device logs and field notes before drawing
+            conclusions.
+          </p>
+        </div>
+        <form id="contact">
+          <div class="row">
+            <h2>Send a <em>note</em></h2>
+            <div class="stamp" aria-hidden="true">
+              CEBU<br /><b>☀</b><br />PH
+            </div>
+          </div>
+          <label
+            >Dear Moses,<textarea
+              name="body"
+              placeholder="What did you find in your signal?"
+              rows="3"
+              maxlength="800"
+              required
+            ></textarea>
+          </label>
+          <label
+            >From<input
+              type="text"
+              name="sender"
+              placeholder="Your name"
+              maxlength="70"
+              required
+          /></label>
+          <button class="primary">Open email draft ↗</button>
+          <p class="note">
+            Review and send in your email app. No readings are attached.
+          </p>
+          <a href="mailto:saliviomosesandrew8@gmail.com"
+            >saliviomosesandrew8@gmail.com</a
+          >
+        </form>
+      </section>
+      <footer class="row">
         <a href="https://moses-andrew-salivio.vercel.app/"
           >Moses Andrew Salivio ↗</a
-        >
+        ><a href="#top">Back to top ↑</a>
       </footer>
     </main>
   </body>

@@ -1,7 +1,8 @@
+import { studies, studyData } from "./studies.js";
 import { analyze, parseCSV, report, defaults } from "./analyze.js";
 const $ = (id) => document.getElementById(id);
-const form = document.querySelector("form");
-const colors = { Gap: "#b76a04", Spike: "#cf4552", Flatline: "#7660be" };
+const form = $("rules");
+const colors = { Gap: "#b76a04", Spike: "#e34422", Flatline: "#7143ca" };
 const clock = (t) => new Date(t).toISOString().slice(11, 19);
 const stamp = (t) =>
   new Date(t).toISOString().replace("T", " ").replace(".000Z", "Z");
@@ -51,7 +52,7 @@ function draw() {
     if (max === min && i > 0) break;
     const py = y(value);
     html +=
-      '<path stroke="#deebea" stroke-dasharray="4 4" d="M' +
+      '<path stroke="#d8d6c9" stroke-dasharray="4 4" d="M' +
       left +
       " " +
       py +
@@ -59,7 +60,7 @@ function draw() {
       right +
       '"/><text x="0" y="' +
       (py + 4) +
-      '" fill="#526971">' +
+      '" fill="#555552">' +
       Number(value.toPrecision(3)) +
       "</text>";
   }
@@ -71,7 +72,7 @@ function draw() {
       x(t) +
       '" y="' +
       (h - 5) +
-      '" fill="#526971">' +
+      '" fill="#555552">' +
       (last - first >= 86400000
         ? stamp(t).slice(5, 10)
         : last - first < 300000
@@ -91,7 +92,7 @@ function draw() {
     )
     .join("");
   html +=
-    '<path fill="none" stroke="#007e70" stroke-width="2.3" stroke-linejoin="round" d="' +
+    '<path fill="none" stroke="#203ecb" stroke-width="2.3" stroke-linejoin="round" d="' +
     path +
     '"/>';
   for (const event of result.events) {
@@ -160,7 +161,7 @@ function queue() {
   $("next").disabled = (page + 1) * 4 >= result.events.length;
   document.querySelector(".pager").hidden = result.events.length <= 4;
 }
-function load(data, name, settings) {
+function load(data, name, settings, exampleTitle) {
   const next = analyze(data, settings);
   stop();
   rows = data;
@@ -170,7 +171,7 @@ function load(data, name, settings) {
   selected = -1;
   index = 0;
   $("source").textContent = name ? "LOCAL CSV" : "SYNTHETIC DEMO";
-  $("title").textContent = name || "Water level · cm";
+  $("title").textContent = name || exampleTitle || "Water level · cm";
   $("count").textContent = rows.length;
   $("missing").textContent = result.missing;
   $("flags").textContent = result.events.length;
@@ -186,11 +187,14 @@ function settings() {
     Array.from(new FormData(form), ([key, value]) => [key, Number(value)]),
   );
 }
+let revision = 0;
 async function demo() {
+  const request = ++revision;
   try {
     const response = await fetch("sample.csv");
     if (!response.ok) throw Error("Cannot load example CSV.");
-    load(parseCSV(await response.text()), "", defaults);
+    const text = await response.text();
+    if (request === revision) load(parseCSV(text), "", defaults);
   } catch (e) {
     $("error").textContent = e.message;
   }
@@ -207,9 +211,11 @@ $("upload").onclick = () => $("file").click();
 $("file").onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  const request = ++revision;
   try {
     if (file.size > 5000000) throw Error("Maximum file size is 5 MB.");
-    load(parseCSV(await file.text()), file.name, settings());
+    const text = await file.text();
+    if (request === revision) load(parseCSV(text), file.name, settings());
   } catch (err) {
     $("error").textContent = err.message + " Previous data unchanged.";
   } finally {
@@ -220,7 +226,7 @@ form.onsubmit = (e) => {
   e.preventDefault();
   if (rows)
     try {
-      load(rows, source, settings());
+      load(rows, source, settings(), $("title").textContent);
     } catch (err) {
       $("error").textContent = err.message;
     }
@@ -260,3 +266,122 @@ $("play").onclick = () => {
 };
 new ResizeObserver(draw).observe($("plot"));
 demo();
+
+function illustration(id, cover) {
+  const data = studyData(id),
+    min = Math.min(...data.map((r) => r.v)),
+    max = Math.max(...data.map((r) => r.v));
+  const line = data
+    .map(
+      (r, i) =>
+        (!i || r.t - data[i - 1].t > 60000 ? "M" : "L") +
+        (((r.t - data[0].t) / 60000) * 15 + 10) +
+        " " +
+        (100 - ((r.v - min) / (max - min)) * 80),
+    )
+    .join("");
+  return (
+    '<svg viewBox="0 0 380 140" aria-hidden="true"><circle cx="262" cy="62" r="51" fill="var(--sun)"/>' +
+    Array.from(
+      { length: cover ? 7 : 1 },
+      (_, i) =>
+        '<path transform="translate(0 ' +
+        i * 6 +
+        ')" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round" d="' +
+        line +
+        '"/>',
+    ).join("") +
+    "</svg>"
+  );
+}
+function paint(node, s) {
+  node.style.setProperty("--paper", s.paper);
+  node.style.setProperty("--ink", s.ink);
+  node.style.setProperty("--sun", s.sun);
+}
+const strip = $("strip"),
+  study = $("study");
+studies.forEach((s, i) => {
+  const a = document.createElement("a");
+  a.href = "#case-" + s.id;
+  paint(a, s);
+  a.innerHTML =
+    "<span>TraceTide / 0" +
+    (i + 1) +
+    " ↗</span>" +
+    illustration(s.id, true) +
+    "<b>" +
+    s.title +
+    "</b>";
+  strip.append(a);
+});
+function slide(dir) {
+  const max = strip.scrollWidth - strip.clientWidth;
+  const step = strip.children[1].offsetLeft - strip.children[0].offsetLeft;
+  strip.scrollLeft =
+    dir === 1 && strip.scrollLeft >= max - 1
+      ? 0
+      : dir === -1 && strip.scrollLeft < 1
+        ? max
+        : strip.scrollLeft + dir * step;
+}
+$("back").onclick = () => slide(-1);
+$("forward").onclick = () => slide(1);
+function openCase() {
+  const i = studies.findIndex((s) => location.hash === "#case-" + s.id);
+  if (i < 0) {
+    study.close();
+    return;
+  }
+  stop();
+  const s = studies[i],
+    data = studyData(s.id);
+  $("edition").textContent = "Field guide / 0" + (i + 1) + " · Synthetic data";
+  $("studyTitle").textContent = s.title;
+  $("question").textContent = s.question;
+  $("explain").textContent = s.detail;
+  paint($("example"), s);
+  $("example").innerHTML = illustration(s.id, false);
+  let changed = false;
+  function update() {
+    const r = analyze(data, changed ? s.change : defaults);
+    $("finding").textContent =
+      (changed ? s.rule : "Default rules") +
+      " · " +
+      r.events.length +
+      (r.events.length === 1 ? " flag · " : " flags · ") +
+      r.missing +
+      " estimated missing";
+    $("compare").textContent = changed
+      ? "Restore defaults"
+      : "Try " + s.rule.toLowerCase();
+  }
+  update();
+  $("compare").onclick = () => {
+    changed = !changed;
+    update();
+  };
+  $("inspect").onclick = () => {
+    revision++;
+    load(data, "", changed ? s.change : defaults, s.title);
+    study.close();
+    location.hash = "inspector";
+  };
+  if (!study.open) study.showModal();
+}
+$("close").onclick = () => study.close();
+study.onclose = () => {
+  if (location.hash.startsWith("#case-"))
+    history.replaceState(null, "", "#guide");
+};
+$("print").onclick = () => window.print();
+window.addEventListener("hashchange", openCase);
+openCase();
+$("contact").onsubmit = (e) => {
+  e.preventDefault();
+  const fields = new FormData(e.currentTarget);
+  const body = fields.get("body") + "\n\n" + fields.get("sender");
+  location.href =
+    "mailto:saliviomosesandrew8@gmail.com?subject=TraceTide%20feedback&body=" +
+    encodeURIComponent(body);
+};
