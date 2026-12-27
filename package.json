@@ -1,0 +1,14 @@
+{
+  "name": "tracetide",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js",
+    "analyze": "node cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
